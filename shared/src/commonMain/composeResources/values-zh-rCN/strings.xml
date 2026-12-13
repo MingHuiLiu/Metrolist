@@ -1819,4 +1819,6 @@
     <string name="listen_together_log_room_created">房间已创建</string>
     <string name="listen_together_add_queue_title">要添加 %1$s 吗？</string>
     <string name="statistics_no_data">无数据</string>
+    <string name="collection_download_all">一键下载全部</string>
+    <string name="collection_select">多选项目</string>
 </resources>

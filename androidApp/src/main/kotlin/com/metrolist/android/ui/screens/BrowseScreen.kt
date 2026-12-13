@@ -1,7 +1,11 @@
 package com.metrolist.android.ui.screens
 
 import android.content.Intent
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -12,16 +16,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrolist.android.LocalMiniPlayerBottomInset
+import com.metrolist.android.LocalPlaylistAdder
 import com.metrolist.android.playback.LocalPlayerConnection
 import com.metrolist.android.ui.component.SwipeGestureHandler
 import com.metrolist.android.ui.components.handleItemClick
 import com.metrolist.android.ui.menu.AlbumMenu
 import com.metrolist.android.ui.menu.ArtistMenu
+import com.metrolist.android.ui.menu.CollectionBatchDialog
+import com.metrolist.android.ui.menu.collectionItems
+import com.metrolist.android.ui.menu.rememberCollectionBatchAction
 import com.metrolist.android.ui.menu.PlaylistMenu
 import com.metrolist.android.ui.menu.SongMenu
 import com.metrolist.android.utils.startActivitySafely
 import com.metrolist.android.viewmodels.BrowseViewModel
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.collection_download_all
+import com.metrolist.shared.generated.resources.collection_select
 import com.metrolist.shared.generated.resources.error
 import com.metrolist.shared.generated.resources.share_album
 import com.metrolist.shared.generated.resources.share_song
@@ -77,6 +87,11 @@ fun BrowseScreen(
     // Song-only pages get the same Play and Shuffle row as expanded Home shelves.
     val showSongActions = songs.isNotEmpty() && page.sections.all { section -> section.items.all { it is SongItem } }
 
+    val runBatch = rememberCollectionBatchAction()
+    val addToPlaylist = LocalPlaylistAdder.current
+    var selecting by remember(browseId, params) { mutableStateOf(false) }
+    val hasCollections = collectionItems(page.sections.flatMap { it.items }).isNotEmpty()
+
     BrowseContent(
         page = page,
         hasMore = viewModel.shared.hasMore,
@@ -122,17 +137,44 @@ fun BrowseScreen(
             )
         },
         headerContent =
-            if (showSongActions) {
+            if (hasCollections) {
                 {
-                    HomeSectionActions(
-                        onPlayAll = { playerConnection?.playQueue(songs, queueTitle = pageTitle, startVideo = false) },
-                        onShuffle = { playerConnection?.shuffleQueue(songs, queueTitle = pageTitle) },
-                    )
+                    Column {
+                        if (showSongActions) {
+                            HomeSectionActions(
+                                onPlayAll = { playerConnection?.playQueue(songs, queueTitle = pageTitle, startVideo = false) },
+                                onShuffle = { playerConnection?.shuffleQueue(songs, queueTitle = pageTitle) },
+                            )
+                        }
+                        Row {
+                            TextButton(
+                                onClick = {
+                                    runBatch({ GlobalYouTubeRepository.instance.getCompleteCollectionItems(browseId, params) }, null)
+                                },
+                            ) {
+                                Text(stringResource(Res.string.collection_download_all))
+                            }
+                            TextButton(onClick = { selecting = true }) {
+                                Text(stringResource(Res.string.collection_select))
+                            }
+                        }
+                    }
                 }
             } else {
                 null
             },
     )
+
+    if (selecting) {
+        CollectionBatchDialog(
+            load = { GlobalYouTubeRepository.instance.getCompleteCollectionItems(browseId, params) },
+            onDismiss = { selecting = false },
+            runBatch = runBatch,
+            onAddToQueue = playerConnection?.let { connection -> { tracks -> connection.addToQueue(tracks) } },
+            onPlayNext = playerConnection?.let { connection -> { tracks -> connection.addToQueue(tracks, playNext = true) } },
+            onAddToPlaylist = { tracks -> addToPlaylist(tracks) },
+        )
+    }
 
     val context = LocalContext.current
 
