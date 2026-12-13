@@ -1,0 +1,72 @@
+name: Collection batch Android preview
+
+on:
+  push:
+    branches:
+      - feature/collection-batch-download
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: collection-batch-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: ./.github/actions/prepare-ci-gradle
+        with:
+          cache-scope: collection-batch-preview
+          persist-configuration-cache: 'false'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          packages: ''
+          accept-android-sdk-licenses: false
+      - name: Verify and assemble debug APK
+        run: |
+          python3 scripts/check_compose_resource_escapes.py
+          ./gradlew :androidApp:lintDebug :androidApp:testDebugUnitTest :shared:testAndroidHostTest :androidApp:assembleDebug --no-daemon --max-workers=2
+      - name: Collect APKs
+        run: |
+          version=$(sed -n 's/^appVersion=//p' gradle.properties)
+          python3 scripts/collect_android_apks.py androidApp/build/outputs/apk/debug dist "$version" debug
+          for apk in dist/*.apk; do
+            "$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)" verify "$apk"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: collection-batch-apk
+          path: dist/*.apk
+          if-no-files-found: error
+  publish:
+    if: github.ref == 'refs/heads/feature/collection-batch-download'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: collection-batch-apk
+          path: dist
+      - name: Publish separate preview release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="batch-download-preview-${GITHUB_SHA:0:12}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/*.apk --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" dist/*.apk --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --prerelease --title "Collection batch downloads (Android preview)" --notes "Debug-signed APK with a separate application ID. Artist catalog and collection downloads, multi-selection and select all. This is not an upstream signed stable release."
+          fi
