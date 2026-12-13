@@ -783,7 +783,7 @@
     <string name="collection_batch_title">最近下載批次</string>
     <string name="collection_batch_preparing">正在取得完整集合…</string>
     <string name="collection_batch_resolving">正在解析集合項目：%1$d/%2$d</string>
-    <string name="collection_batch_counts">已下載 %1$d/%2$d · %3$d%%\n下載中 %4$d · 排隊 %5$d · 暫停 %6$d</string>
+    <string name="collection_batch_counts">已下載 %1$d/%2$d · %3$d%7$s\n下載中 %4$d · 排隊 %5$d · 暫停 %6$d</string>
     <string name="collection_batch_failed">失敗：%1$d</string>
     <string name="collection_batch_cancelled">已取消：%1$d</string>
     <string name="collection_batch_missing">未下載 / 無活動任務：%1$d</string>

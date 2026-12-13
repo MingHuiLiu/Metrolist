@@ -31,6 +31,7 @@ import com.metrolist.shared.generated.resources.collection_batch_resolving
 import com.metrolist.shared.generated.resources.collection_batch_title
 import com.metrolist.shared.generated.resources.downloads
 import com.metrolist.shared.generated.resources.error_occurred
+import com.metrolist.shared.generated.resources.percent_symbol
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -78,6 +79,7 @@ internal fun CollectionBatchStatus(
                     summary.running,
                     summary.queued,
                     summary.paused,
+                    stringResource(Res.string.percent_symbol),
                 ),
                 style = MaterialTheme.typography.bodySmall,
             )
