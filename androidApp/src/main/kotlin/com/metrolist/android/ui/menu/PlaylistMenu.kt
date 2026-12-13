@@ -78,6 +78,7 @@ fun PlaylistMenu(
         )
     MediaMenuBottomSheet(model = model, onDismissRequest = onDismiss, canDismiss = { !download.isConfirming() }) {
         MediaMenuSheetContent(model)
+        CollectionBatchStatus("playlist:${playlist.id.removePrefix("VL")}")
     }
     download.confirmationDialog(onDismiss)
 }

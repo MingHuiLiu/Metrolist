@@ -172,13 +172,24 @@ internal fun rememberMediaDownloadAction(
                     } else {
                         scope.launch {
                             try {
-                                val songs =
-                                    if (item is PlaylistItem && !item.isLocal && !item.id.startsWith("auto:")) {
-                                        database.loadAndCachePlaylist(GlobalYouTubeRepository.instance, item.id).playlistSongs()
-                                    } else {
-                                        loadSongs()
+                                val count =
+                                    when (item) {
+                                        is AlbumItem -> {
+                                            downloadManager.downloadCollection("album:${item.id}", item.title, loadSongs = loadSongs)
+                                        }
+
+                                        is PlaylistItem -> {
+                                            downloadManager.downloadCollection("playlist:${item.id.removePrefix("VL")}", item.title, item.id) {
+                                                if (!item.isLocal && !item.id.startsWith("auto:")) {
+                                                    database.loadAndCachePlaylist(GlobalYouTubeRepository.instance, item.id).playlistSongs()
+                                                } else {
+                                                    loadSongs()
+                                                }
+                                            }
+                                        }
+
+                                        else -> downloadManager.downloadAll(loadSongs())
                                     }
-                                val count = downloadManager.downloadAll(songs, (item as? PlaylistItem)?.id)
                                 Toast
                                     .makeText(
                                         context,

@@ -171,6 +171,25 @@ class SongDownloadManager(
             added
         }
 
+    internal suspend fun downloadCollection(
+        key: String,
+        title: String,
+        playlistId: String? = null,
+        loadSongs: suspend () -> List<SongItem>,
+    ): Int {
+        if (!collectionBatches.begin(key, title)) return 0
+        try {
+            val songs = loadSongs().filterNot { it.isUnavailable || it.isLocal || it.id.isBlank() }.distinctBy { it.id }
+            collectionBatches.target(key, songs.mapTo(mutableSetOf()) { it.id })
+            val count = downloadAll(songs, playlistId)
+            collectionBatches.finish(key, error = songs.isEmpty())
+            return count
+        } catch (error: Exception) {
+            collectionBatches.finish(key, error = true)
+            throw error
+        }
+    }
+
     suspend fun downloadMissing(
         songs: List<SongItem>,
         playlistId: String,

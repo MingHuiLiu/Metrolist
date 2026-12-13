@@ -85,6 +85,7 @@ import com.metrolist.android.ui.components.SongMetadataRow
 import com.metrolist.android.ui.download.rememberDownloadPermissionGate
 import com.metrolist.android.ui.menu.CollectionExportDialog
 import com.metrolist.android.ui.menu.PlaylistMenu
+import com.metrolist.android.ui.menu.CollectionBatchStatus
 import com.metrolist.android.ui.menu.SongMenu
 import com.metrolist.android.utils.launchSafely
 import com.metrolist.android.utils.readPlaylistCover
@@ -637,7 +638,12 @@ fun PlaylistScreen(
     ) {
         requireDownloadNotifications {
             coroutineScope.launch {
-                val completed = downloadManager.downloadAll(targetSongs, trackedPlaylistId)
+                val completed =
+                    downloadManager.downloadCollection(
+                        "playlist:${playlistId.removePrefix("VL")}",
+                        playlistInfo?.title ?: preview?.title ?: playlistId,
+                        trackedPlaylistId,
+                    ) { targetSongs }
                 val total = targetSongs.distinctBy { it.id }.size
                 Toast
                     .makeText(
@@ -748,7 +754,7 @@ fun PlaylistScreen(
                 PlaylistContent(
                     selectionActive = selection.active,
                     playlist = playlistInfo ?: preview,
-                    loadingHeader =
+                    header = { CollectionBatchStatus("playlist:${playlistId.removePrefix("VL")}") },                    loadingHeader =
                         if (playlistInfo == null && preview == null) {
                             { CollectionLoadingPlaceholder() }
                         } else {
