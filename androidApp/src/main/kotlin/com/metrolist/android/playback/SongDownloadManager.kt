@@ -70,6 +70,7 @@ class SongDownloadManager(
 
     private val requestState = MutableStateFlow<List<DownloadRequest>>(emptyList())
     internal val requests = requestState.asStateFlow()
+    internal val collectionBatches = CollectionBatchTracker(context)
     private val workerScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private val persistence =
         DownloadQueuePersistence(workerScope) { requests ->

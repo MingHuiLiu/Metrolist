@@ -67,7 +67,8 @@ fun ArtistMenu(
                     )
             }
     }
-    val runBatch = rememberCollectionBatchAction()
+    val batchKey = "artist:${artist.id}"
+    val runBatch = rememberCollectionBatchAction(batchKey, artist.title)
     val player = LocalPlayerConnection.current
     val addToPlaylist = LocalPlaylistAdder.current
     var selecting by remember(artist.id) { mutableStateOf(false) }
@@ -106,7 +107,7 @@ fun ArtistMenu(
                         MetrolistIcons.Outlined.Download,
                         stringResource(Res.string.collection_download_all),
                         enabled = !isBlocked,
-                        onClick = { runBatch({ listOf(artist) }, null) },
+                        onClick = { runBatch({ GlobalYouTubeRepository.instance.getArtistCatalogItems(artist.id) }, null) },
                     ),
                     PlayerMenuAction(
                         MetrolistIcons.Outlined.Edit,
@@ -118,6 +119,7 @@ fun ArtistMenu(
         )
     MediaMenuBottomSheet(model = model, onDismissRequest = onDismiss) {
         MediaMenuSheetContent(model)
+        CollectionBatchStatus(batchKey)
     }
     if (selecting) {
         CollectionBatchDialog(

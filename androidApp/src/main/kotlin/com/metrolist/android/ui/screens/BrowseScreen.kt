@@ -23,6 +23,7 @@ import com.metrolist.android.ui.components.handleItemClick
 import com.metrolist.android.ui.menu.AlbumMenu
 import com.metrolist.android.ui.menu.ArtistMenu
 import com.metrolist.android.ui.menu.CollectionBatchDialog
+import com.metrolist.android.ui.menu.CollectionBatchStatus
 import com.metrolist.android.ui.menu.collectionItems
 import com.metrolist.android.ui.menu.rememberCollectionBatchAction
 import com.metrolist.android.ui.menu.PlaylistMenu
@@ -87,7 +88,8 @@ fun BrowseScreen(
     // Song-only pages get the same Play and Shuffle row as expanded Home shelves.
     val showSongActions = songs.isNotEmpty() && page.sections.all { section -> section.items.all { it is SongItem } }
 
-    val runBatch = rememberCollectionBatchAction()
+    val batchKey = "browse:$browseId:${params.orEmpty()}"
+    val runBatch = rememberCollectionBatchAction(batchKey, pageTitle ?: browseId)
     val addToPlaylist = LocalPlaylistAdder.current
     var selecting by remember(browseId, params) { mutableStateOf(false) }
     val hasCollections = collectionItems(page.sections.flatMap { it.items }).isNotEmpty()
@@ -146,6 +148,7 @@ fun BrowseScreen(
                                 onShuffle = { playerConnection?.shuffleQueue(songs, queueTitle = pageTitle) },
                             )
                         }
+                        CollectionBatchStatus(batchKey)
                         Row {
                             TextButton(
                                 onClick = {

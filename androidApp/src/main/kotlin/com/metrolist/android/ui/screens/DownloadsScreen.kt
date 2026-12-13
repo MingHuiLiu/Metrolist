@@ -45,6 +45,7 @@ import com.metrolist.android.playback.DownloadRequest
 import com.metrolist.android.playback.SongDownloadManager
 import com.metrolist.android.playback.isRunnable
 import com.metrolist.android.ui.screens.settings.SettingsSubScreen
+import com.metrolist.android.ui.menu.CollectionBatchStatus
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.continue_action
 import com.metrolist.shared.generated.resources.dismiss
@@ -83,6 +84,7 @@ fun DownloadsScreen(onNavigateBack: () -> Unit) {
     val manager: SongDownloadManager = koinInject()
     val requests by manager.requests.collectAsStateWithLifecycle()
     val visible = remember(requests) { requests.pendingDownloads() }
+    val batches by manager.collectionBatches.batches.collectAsStateWithLifecycle()
     var showCancelAllDialog by remember { mutableStateOf(false) }
     SettingsSubScreen(
         title = stringResource(Res.string.downloads),
@@ -106,10 +108,13 @@ fun DownloadsScreen(onNavigateBack: () -> Unit) {
             }
         },
     ) {
-        if (visible.isEmpty()) {
+        if (visible.isEmpty() && batches.isEmpty()) {
             DownloadsEmptyState()
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+                items(batches, key = { "batch:" + it.key }) { batch ->
+                    CollectionBatchStatus(batch.key, showTitle = true, showDownloadsLink = false)
+                }
                 items(visible, key = { it.song.id }) { request ->
                     DownloadQueueRow(request, manager, Modifier.animateItem())
                 }
@@ -301,7 +306,11 @@ private fun DownloadQueueRow(
                     }
                 }
             Text(
-                status,
+                if (request.state == DownloadQueueState.RUNNING && progress != null) {
+                    "$status · ${(progress * 100).toInt()}%"
+                } else {
+                    status
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color =
                     if (request.state == DownloadQueueState.FAILED) {

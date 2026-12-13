@@ -55,10 +55,15 @@ internal fun collectionItems(items: List<YTItem>): List<YTItem> =
         .distinctBy { it::class to it.id }
 
 /** Resolve selected collections before enqueueing; don't silently drop a failed album or playlist. */
-internal suspend fun resolveCollectionSongs(items: List<YTItem>): List<SongItem> {
+internal suspend fun resolveCollectionSongs(
+    items: List<YTItem>,
+    onProgress: (Int, Int) -> Unit = { _, _ -> },
+): List<SongItem> {
     val repository = GlobalYouTubeRepository.instance
     val songs = mutableListOf<SongItem>()
-    for (item in collectionItems(items)) {
+    val collections = collectionItems(items)
+    onProgress(0, collections.size)
+    for ((index, item) in collections.withIndex()) {
         when (item) {
             is SongItem -> songs += item
             is AlbumItem -> {
@@ -74,31 +79,39 @@ internal suspend fun resolveCollectionSongs(items: List<YTItem>): List<SongItem>
 
             else -> Unit
         }
+        onProgress(index + 1, collections.size)
     }
     return songs.filterNot { it.isUnavailable || it.isLocal }.distinctBy { it.id }
 }
 
 @Composable
-internal fun rememberCollectionBatchAction(): (suspend () -> List<YTItem>, ((List<SongItem>) -> Unit)?) -> Unit {
+internal fun rememberCollectionBatchAction(key: String, title: String): (suspend () -> List<YTItem>, ((List<SongItem>) -> Unit)?) -> Unit {
     val context = LocalContext.current
     val scope = LocalLifecycleOwner.current.lifecycleScope
     val manager: SongDownloadManager = koinInject()
     val permission = rememberDownloadPermissionGate()
     val error = stringResource(Res.string.error_occurred)
     return { load, action ->
-        val run: () -> Unit = {
+        val run: () -> Unit = run@{
+            if (action == null && !manager.collectionBatches.begin(key, title)) return@run
             scope.launch {
                 try {
-                    val songs = resolveCollectionSongs(load())
+                    val songs = resolveCollectionSongs(load()) { done, total ->
+                        if (action == null) manager.collectionBatches.progress(key, done, total)
+                    }
                     if (action == null) {
+                        manager.collectionBatches.target(key, songs.mapTo(mutableSetOf()) { it.id })
                         val count = manager.downloadAll(songs)
+                        manager.collectionBatches.finish(key, error = songs.isEmpty())
                         Toast.makeText(context, getPluralString(Res.plurals.queued_downloads, count, count), Toast.LENGTH_SHORT).show()
                     } else {
                         action(songs)
                     }
                 } catch (e: CancellationException) {
+                    if (action == null) manager.collectionBatches.finish(key, error = true)
                     throw e
                 } catch (_: Exception) {
+                    if (action == null) manager.collectionBatches.finish(key, error = true)
                     Toast.makeText(context, error, Toast.LENGTH_LONG).show()
                 }
             }
