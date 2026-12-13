@@ -5925,4 +5925,13 @@
     <string name="diagnostics_unavailable" translatable="false">unavailable</string>
     <string name="diagnostics_android" translatable="false">Android</string>
     <string name="linux_audio_legacy_fallback">Metrolist uses PipeWire for audio on Linux. PipeWire is unavailable, so playback is using the legacy audio output. PulseAudio users can keep listening or switch to PipeWire.</string>
+    <string name="collection_download_all">Download all</string>
+    <string name="collection_select">Select items</string>
+    <string name="collection_batch_title">Latest download batch</string>
+    <string name="collection_batch_preparing">Preparing collection…</string>
+    <string name="collection_batch_resolving">Resolving collection items: %1$d/%2$d</string>
+    <string name="collection_batch_counts">Completed %1$d/%2$d · %3$d%7$s\nDownloading %4$d · Queued %5$d · Paused %6$d</string>
+    <string name="collection_batch_failed">Failed: %1$d</string>
+    <string name="collection_batch_cancelled">Cancelled: %1$d</string>
+    <string name="collection_batch_missing">Not downloaded / no active request: %1$d</string>
 </resources>

@@ -258,6 +258,7 @@ fun ArtistScreen(
     onAboutClick: (() -> Unit)? = null,
     headerVideoLayer: (@Composable (Modifier) -> Unit)? = null,
     onAppBarVisibleChange: (Boolean) -> Unit = {},
+    headerExtraContent: (@Composable () -> Unit)? = null,
     overlay: @Composable () -> Unit = {},
 ) {
     val initialArtist =
@@ -312,6 +313,7 @@ fun ArtistScreen(
                 onAboutClick = onAboutClick,
                 headerVideoLayer = headerVideoLayer,
                 onAppBarVisibleChange = onAppBarVisibleChange,
+                headerExtraContent = headerExtraContent,
             )
         }
         overlay()
@@ -446,6 +448,7 @@ private fun ArtistScreenContent(
     onAboutClick: (() -> Unit)? = null,
     headerVideoLayer: (@Composable (Modifier) -> Unit)? = null,
     onAppBarVisibleChange: (Boolean) -> Unit = {},
+    headerExtraContent: (@Composable () -> Unit)? = null,
 ) {
     val page = remember(sections, sectionBrowseIds) { ArtistPageResult(sections, sectionBrowseIds) }
     val loadingText = stringResource(Res.string.loading)
@@ -552,6 +555,9 @@ private fun ArtistScreenContent(
                 )
             }
 
+            if (!isPlaceholder && headerExtraContent != null) {
+                item(key = "artist_extra_actions") { headerExtraContent() }
+            }
             if (isPlaceholder) {
                 item(key = "artist_loading_sections", contentType = "loading") {
                     ArtistLoadingSections(isWide, isMedium)

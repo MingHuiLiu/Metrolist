@@ -98,6 +98,7 @@ fun AlbumMenu(
         )
     MediaMenuBottomSheet(model = model, onDismissRequest = onDismiss, canDismiss = { !loadingPlaylistSongs && !download.isConfirming() }) {
         MediaMenuSheetContent(model)
+        CollectionBatchStatus("album:${album.id}")
     }
     download.confirmationDialog(onDismiss)
 }

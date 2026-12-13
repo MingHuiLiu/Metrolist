@@ -906,6 +906,33 @@ class YouTubeRepository(
             emptyList()
         }
 
+    /** Load every page, failing instead of returning a silently truncated collection. */
+    suspend fun getCompleteCollectionItems(
+        browseId: String,
+        params: String? = null,
+    ): List<YTItem> {
+        val result = getAllBrowseItems(browseId, params, includeRecommendations = false)
+        check(result.complete) { "Collection pagination ended before the final page" }
+        return BlockedContent.filterItems(result.items)
+    }
+
+    /** Popular tracks and all album/single shelves exposed by the artist page. */
+    suspend fun getArtistCatalogItems(channelId: String): List<YTItem> {
+        check(PlaybackNetworkStateStore.current.connected) { "Artist catalog requires a connection" }
+        val page = getArtist(channelId)
+        val tracks = loadArtistSongs(page) { id, params -> getCompleteCollectionItems(id, params) }
+        val albums = buildList {
+            for ((section, items) in page.sections) {
+                val preview = items.filterIsInstance<AlbumItem>()
+                if (preview.isEmpty()) continue
+                addAll(preview)
+                val (id, params) = page.sectionBrowseIds[section] ?: continue
+                if (id != null) addAll(getCompleteCollectionItems(id, params).filterIsInstance<AlbumItem>())
+            }
+        }
+        return tracks + albums.distinctBy { it.id }
+    }
+
     suspend fun getPlaylist(
         playlistId: String,
         applyContentFilters: Boolean = true,

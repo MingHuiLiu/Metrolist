@@ -63,6 +63,7 @@ import com.metrolist.android.playback.SongDownloadManager
 import com.metrolist.android.ui.component.SwipeGestureHandler
 import com.metrolist.android.ui.download.rememberDownloadPermissionGate
 import com.metrolist.android.ui.menu.AlbumMenu
+import com.metrolist.android.ui.menu.CollectionBatchStatus
 import com.metrolist.android.ui.menu.SongMenu
 import com.metrolist.android.viewmodels.AlbumViewModel
 import com.metrolist.shared.api.playlistPageForPlayback
@@ -206,7 +207,7 @@ fun AlbumScreen(
     fun downloadSongs(targetSongs: List<SongItem>) {
         requireDownloadNotifications {
             coroutineScope.launch {
-                val completed = downloadManager.downloadAll(targetSongs)
+                val completed = downloadManager.downloadCollection("album:$albumId", albumInfo?.title ?: preview?.title ?: albumId) { targetSongs }
                 val total = targetSongs.distinctBy { it.id }.size
                 Toast
                     .makeText(
@@ -366,6 +367,7 @@ fun AlbumScreen(
                         AlbumContent(
                             album = info,
                             songs = songs,
+                            header = { CollectionBatchStatus("album:$albumId") },
                             text = albumContentText(),
                             paginationContent = {
                                 if (albumInfo == null) {

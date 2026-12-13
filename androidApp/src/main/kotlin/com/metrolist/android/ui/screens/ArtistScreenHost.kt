@@ -31,12 +31,15 @@ import com.metrolist.android.ui.components.AnimatedCoverVideo
 import com.metrolist.android.ui.components.handleItemClick
 import com.metrolist.android.ui.menu.AlbumMenu
 import com.metrolist.android.ui.menu.ArtistMenu
+import com.metrolist.android.ui.menu.CollectionBatchStatus
+import com.metrolist.android.ui.menu.rememberCollectionBatchAction
 import com.metrolist.android.ui.menu.PlaylistMenu
 import com.metrolist.android.ui.menu.SongMenu
 import com.metrolist.android.ui.theme.SystemBarAppearance
 import com.metrolist.android.utils.startActivitySafely
 import com.metrolist.android.viewmodels.ArtistViewModel
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.collection_download_all
 import com.metrolist.shared.generated.resources.error_occurred
 import com.metrolist.shared.generated.resources.retry
 import com.metrolist.shared.generated.resources.share_album
@@ -181,6 +184,8 @@ fun ArtistScreenHost(
         }
     }
 
+    val batchKey = "artist:$artistId"
+    val runBatch = rememberCollectionBatchAction(batchKey, menuArtist.title)
     val likedSongs by SongLikeState.likedSongs.collectAsState()
     ArtistScreen(
         listState = listState,
@@ -286,6 +291,16 @@ fun ArtistScreenHost(
                 ?.let { url -> { modifier -> AnimatedCoverVideo(url = url, modifier = modifier) } },
         contentPadding = PaddingValues(bottom = LocalMiniPlayerBottomInset.current),
         onAppBarVisibleChange = { appBarVisible = it },
+        headerExtraContent = {
+            if (displayArtist?.isBlocked != true) {
+                androidx.compose.foundation.layout.Column {
+                    TextButton(
+                        onClick = { runBatch({ GlobalYouTubeRepository.instance.getArtistCatalogItems(artistId) }, null) },
+                    ) { Text(stringResource(Res.string.collection_download_all)) }
+                    CollectionBatchStatus(batchKey)
+                }
+            }
+        },
         overlay = {
             PopupContent(selectedMenuArtist) { artist ->
                 ArtistMenu(

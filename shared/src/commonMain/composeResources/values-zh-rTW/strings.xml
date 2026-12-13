@@ -778,4 +778,13 @@
     <string name="appearance_play_videos_in_mini_player" tools:ignore="MissingTranslation">用迷你播放器播放影片</string>
     <string name="appearance_play_videos_in_mini_player_desc" tools:ignore="MissingTranslation">迷你播放器關閉時，仍然顯示音樂影片</string>
     <string name="appearance_mini_player_swipe_sensitivity">滑動敏感度</string>
+    <string name="collection_download_all">一鍵下載全部</string>
+    <string name="collection_select">多選項目</string>
+    <string name="collection_batch_title">最近下載批次</string>
+    <string name="collection_batch_preparing">正在取得完整集合…</string>
+    <string name="collection_batch_resolving">正在解析集合項目：%1$d/%2$d</string>
+    <string name="collection_batch_counts">已下載 %1$d/%2$d · %3$d%7$s\n下載中 %4$d · 排隊 %5$d · 暫停 %6$d</string>
+    <string name="collection_batch_failed">失敗：%1$d</string>
+    <string name="collection_batch_cancelled">已取消：%1$d</string>
+    <string name="collection_batch_missing">未下載 / 無活動任務：%1$d</string>
 </resources>
